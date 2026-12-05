@@ -1,6 +1,6 @@
-# Bridgework
+# BridgeMesh
 
-Bridgework is a browser-based 3D city that grows as you record CHI connections.
+BridgeMesh is a browser-based 3D city that grows as you record CHI connections.
 
 ## Run locally
 
