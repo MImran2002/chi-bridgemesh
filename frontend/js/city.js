@@ -1,4 +1,4 @@
-import { loadProfile, saveProfile } from './profile.js?v=local-profile';
+import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js?v=indexeddb';
 
 (async () => {
   const get = id => document.getElementById(id);
@@ -578,6 +578,7 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
   function openIdentity(){
     get('display-name').value=identity.displayName;
     get('city-name').value=identity.cityName;
+    get('identity-reduce-motion').checked=identity.reduceMotion===true;
     get('identity-status').textContent='';
     get('identity').showModal();
   }
@@ -591,7 +592,11 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
       get('identity-status').textContent='Enter a city name.';
       return;
     }
-    const next={displayName,cityName};
+    const next={
+      displayName,
+      cityName,
+      reduceMotion:get('identity-reduce-motion').checked
+    };
     const submit = event.submitter || get('identity-form').querySelector('[type="submit"]');
     if (submit.disabled) return;
     submit.disabled = true;
@@ -606,11 +611,12 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
       submit.disabled = false;
     }
     updateIdentity();
+    syncMotion();
     get('identity').close();
   };
   updateIdentity();
   try {
-    const saved=JSON.parse(localStorage.getItem('bridgework-theme-moments')||'[]');
+    const saved=await loadMoments();
     if(Array.isArray(saved))moments=saved.filter(m=>byId.has(m.id)&&Number.isInteger(m.rating)&&m.rating>=1&&m.rating<=5);
   }catch{}
   const bridgeModels=[
@@ -715,10 +721,17 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
     }
     return result.sort((a,b)=>b.members.length-a.members.length);
   }
+  const bridgeDeckLift = 1.4;
+
+  function bridgeDeckHeight({a,b}) {
+    return (roadSurface(a.x,a.z)+roadSurface(b.x,b.z))/2 + bridgeDeckLift;
+  }
+
   function paintBridge(crossing,asset){
     const {a,b,root}=crossing,length=a.distanceTo(b);
     const section=new THREE.Group();
-    section.position.set((a.x+b.x)/2,(roadSurface(a.x,a.z)+roadSurface(b.x,b.z))/2,(a.z+b.z)/2);
+    const deckY=bridgeDeckHeight(crossing);
+    section.position.set((a.x+b.x)/2,deckY,(a.z+b.z)/2);
     section.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);
     root.add(section);
     if(crossing.index===0){
@@ -741,9 +754,6 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
         }
         object(cube,'#efbc46',0,.21,z,length,.085,.085,0,section);
       }
-      for(const x of [-length*.29,length*.29]){
-        object(cube,'#a49381',x,-.52,0,.49,1.13,1.94,0,section);
-      }
     }else if(asset){
       const {scene:model,size,center}=asset;
       const spanScale=length/size.x,verticalScale=Math.min(spanScale,13),widthScale=Math.min(spanScale,3.1/size.z);
@@ -754,12 +764,32 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
       object(cube,'#a87846',0,-.09,0,length,.18,1.15,0,section);
       for(const z of [-.53,.53])object(cube,'#ba8b50',0,.31,z,length,.11,.08,0,section);
     }
+    const pierOffset=length*(crossing.index===0?.29:.42);
+    for(const x of [-pierOffset,pierOffset]){
+      const point=section.position.clone().add(
+        new THREE.Vector3(x,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),section.rotation.y)
+      );
+      const bottom=terrainSurface(point.x,point.z)-.05;
+      const top=deckY-.14;
+      if(top>bottom){
+        object(cube,'#a49381',x,(top+bottom)/2-deckY,0,.58,top-bottom,1.45,0,section);
+      }
+    }
     return section;
   }
   async function loadBridge(crossing){
     crossing.loading=true;
     for(const approach of crossing.approaches){
-      if(approach[0].distanceTo(approach.at(-1))>.015)stripedRoad(approach,roadHalfWidth,crossing.root);
+      const start=approach[0], end=approach.at(-1);
+      const dx=end.x-start.x, dz=end.z-start.z;
+      const lengthSquared=dx*dx+dz*dz;
+      if(lengthSquared<=.015**2)continue;
+      const lift=bridgeDeckHeight(crossing)-roadSurface(start.x,start.z);
+      const rampSurface=(x,z)=>{
+        const t=THREE.MathUtils.clamp(((x-start.x)*dx+(z-start.z)*dz)/lengthSquared,0,1);
+        return roadSurface(x,z)+lift*(1-t*t*(3-2*t));
+      };
+      stripedRoad(approach,roadHalfWidth,crossing.root,rampSurface);
     }
     const placeholder=paintBridge(crossing);
     if(crossing.index===0)return;
@@ -2275,7 +2305,9 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
     }));
     if(!found.length)get('results').textContent='No matches.';
   }
-  function save(){
+  async function save(){
+    const saveButton=get('save');
+    if(saveButton.disabled)return;
     if(!Object.keys(picks).length){get('feedback').textContent='Select a person, session, or paper first.';return;}
     const note=get('note').value.trim();
     const next=moments.slice();
@@ -2284,10 +2316,15 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
       const value={id:item.id,rating:Number(get(item.type==='Person'?'personRating':'rating').value),note,savedAt:next[prior]?.savedAt||new Date().toISOString(),session:item.type==='Person'?picks.session?.id:undefined};
       if(prior<0)next.push(value);else next[prior]=value;
     }
-    try{localStorage.setItem('bridgework-theme-moments',JSON.stringify(next));}
-    catch{
+    saveButton.disabled=true;
+    try {
+      await saveMoments(next);
+    } catch (error) {
+      console.error('Could not save connections.',error);
       get('feedback').textContent='Your connection could not be saved. Your draft is still here.';
       return;
+    } finally {
+      saveButton.disabled=false;
     }
     moments=next;
     get('entry').close();picks={};get('note').value='';get('feedback').textContent='';
@@ -2548,10 +2585,13 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
   render();
   if(!get('status').textContent.includes('could not load'))get('status').textContent='';
   const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  function cityMotionReduced(){
+    return reduceMotion.matches||identity.reduceMotion===true;
+  }
   let animation=0,lastFrame=0;
   function animate(time){
     animation=0;
-    if(document.hidden||reduceMotion.matches)return;
+    if(document.hidden||cityMotionReduced())return;
     if(!lastFrame||time-lastFrame>=40){
       flowTime.value+=lastFrame?Math.min(time-lastFrame,80)/1000:0;
       updateRiverTraffic(flowTime.value);
@@ -2563,12 +2603,21 @@ import { loadProfile, saveProfile } from './profile.js?v=local-profile';
   function syncMotion(){
     if(animation)cancelAnimationFrame(animation);
     animation=0;lastFrame=0;
-    if(!document.hidden&&!reduceMotion.matches)animation=requestAnimationFrame(animate);
+    if(!document.hidden&&!cityMotionReduced())animation=requestAnimationFrame(animate);
   }
   document.addEventListener('visibilitychange',syncMotion);
   reduceMotion.addEventListener('change',syncMotion);
   syncMotion();
-  if(!identity.cityName)openIdentity();
+  const enter=get('welcome-enter');
+  renderer.domElement.inert=true;
+  enter.disabled=false;
+  enter.addEventListener('click',()=>{
+    get('welcome-screen').hidden=true;
+    document.body.classList.remove('is-welcome');
+    renderer.domElement.inert=false;
+    if(!identity.cityName)openIdentity();
+    else renderer.domElement.focus();
+  },{once:true});
 })().catch(error => {
   console.error(error);
   document.getElementById('status').textContent = 'The city could not load. Reload to try again.';

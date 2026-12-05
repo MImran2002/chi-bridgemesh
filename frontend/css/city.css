@@ -9,3 +9,135 @@ canvas.bridgework-map{filter:saturate(1.06) contrast(.97)}
 .paper-grain{position:fixed;inset:0;pointer-events:none;opacity:.23;mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.73' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23grain)' opacity='.50' d='M0 0h192v192H0z'/%3E%3C/svg%3E")}
 @media print{.paper-grain{print-color-adjust:exact}}
+
+body.is-welcome .panel { visibility: hidden; }
+body.is-welcome #status {
+  visibility: visible;
+  z-index: 11;
+  top: auto;
+  bottom: 4.5rem;
+}
+body.is-welcome .bridgework-map { opacity: .19; }
+#welcome-screen[hidden] { display: none; }
+#welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: #f6fbff55;
+}
+#welcome-enter {
+  display: grid;
+  justify-items: center;
+  width: clamp(12.5rem, 72vw, 18rem);
+  padding: .65rem 1rem;
+  border: 1.5px solid #242424;
+  border-radius: .35rem;
+  background: #fff;
+  color: #286da7;
+  font: 600 1.1rem "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+}
+.welcome-mark {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 7.75rem;
+  height: 2.25rem;
+}
+.welcome-mark img {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  transform: translateY(-50%);
+}
+.welcome-stars {
+  position: absolute;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.welcome-stars i {
+  width: 2.35rem;
+  aspect-ratio: 1;
+  background: #f26766;
+  clip-path: polygon(50% 0%, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+}
+.welcome-stars i:nth-child(2) { width: 1.5rem; background: #2875ad; }
+.welcome-stars i:nth-child(3) { width: 1rem; background: #ffbd13; }
+
+/* Personal setup */
+#identity {
+  width: min(calc(100% - 2.5rem), 22rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 2rem 1.15rem 1.25rem;
+  border: 1.5px solid #202020;
+  border-radius: .4rem;
+  background: #fff;
+  color: #202020;
+  font-family: "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+}
+#identity::backdrop { background: rgba(22, 31, 40, .13); }
+#identity .identity-close {
+  position: absolute;
+  top: .3rem;
+  right: .35rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #202020;
+  font: 2rem/1 system-ui, sans-serif;
+}
+#identity .identity-icon { display: block; width: 2.9rem; margin: .1rem auto .35rem; }
+#identity h2 { margin: 0 0 1.35rem; text-align: center; font-size: 1.1rem; }
+#identity .identity-field { display: grid; gap: .4rem; margin-bottom: .8rem; font-size: .82rem; }
+#identity input:not([type="checkbox"]) {
+  min-height: 2.75rem;
+  background: #fff;
+  color: #202020;
+  border: 1.5px solid #202020;
+  border-radius: .4rem;
+  font-size: 1rem;
+}
+#identity .identity-motion { display: flex; gap: .55rem; align-items: center; min-height: 2.75rem; }
+#identity .identity-motion input {
+  appearance: none;
+  display: grid;
+  align-items: center;
+  width: 2.45rem;
+  height: 1.35rem;
+  margin: 0;
+  padding: .1rem;
+  border: 1.5px solid #202020;
+  border-radius: 2rem;
+  background: #e5e5e5;
+  cursor: pointer;
+}
+#identity .identity-motion input::before {
+  content: "";
+  width: 1rem;
+  aspect-ratio: 1;
+  border: 1px solid #202020;
+  border-radius: 50%;
+  background: #fff;
+}
+#identity .identity-motion input:checked { background: #286da7; }
+#identity .identity-motion input:checked::before { justify-self: end; }
+#identity :focus-visible { outline: 2px solid #286da7; outline-offset: 3px; }
+#identity .identity-save {
+  display: block;
+  width: 84%;
+  min-height: 2.75rem;
+  margin: 1.25rem auto 0;
+  border: 0;
+  border-radius: .4rem;
+  background: #202020;
+  color: #fff;
+}
+#identity .identity-save:hover { background: #383838; }
+#identity-status:empty { display: none; }

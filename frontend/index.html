@@ -31,21 +31,52 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 <link rel="stylesheet" href="./css/city.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#f1f6f7">
+<link rel="apple-touch-icon" href="./assets/pwa-icon-192.png">
 </head>
-<body>
+<body class="is-welcome">
+<main id="welcome-screen" aria-label="BridgeMesh welcome">
+  <button id="welcome-enter" type="button" aria-label="Enter BridgeMesh" disabled>
+    <span class="welcome-mark"><img src="./assets/appIcon.svg" alt=""></span>
+    <span>Bridgemesh</span>
+  </button>
+  <div class="welcome-stars" aria-hidden="true"><i></i><i></i><i></i></div>
+</main>
 <header class="panel"><h1 id="city-title">Bridgework Three Rivers</h1><p id="bridge-progress" aria-live="polite"></p><p id="summary">Drag to orbit · scroll to zoom</p><p id="test-inventory" hidden></p></header>
 <nav class="panel tools" aria-label="Camera controls"><button id="demo">Populate test city</button><button id="exit-preview" hidden>Exit city test</button><button id="test-next">Test +5</button><button id="test-reset" hidden>Reset test</button><button id="crossing" aria-pressed="true">Hide bridges</button><button id="reset">Overview</button><button id="drag-mode" aria-pressed="true" title="Toggle between orbit and pan">Drag to orbit</button><button id="orbit-left" aria-label="Rotate view left">↶</button><button id="orbit-right" aria-label="Rotate view right">↷</button><button id="tilt" aria-pressed="false">Tilt view</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></nav>
 <div class="panel themes"><label for="filter">Theme</label><select id="filter"></select><button id="open">Add connection</button><button id="settings">City settings</button><button id="guide">Guidebook</button></div>
 <dialog id="identity" aria-labelledby="identity-title">
-<form id="identity-form">
-<h2 id="identity-title">Name your city</h2>
-<p><label for="display-name">Nickname (optional)</label></p>
-<input id="display-name" maxlength="80" required>
-<p><label for="city-name">City name</label></p>
-<input id="city-name" maxlength="80" required>
-<div class="row"><button type="submit">Save names</button><button id="identity-close" type="button">Close</button></div>
-<p id="identity-status" role="status"></p>
-</form>
+  <form id="identity-form">
+    <button id="identity-close" class="identity-close" type="button" aria-label="Close">
+      <span aria-hidden="true">×</span>
+    </button>
+    <svg class="identity-icon" viewBox="0 0 48 48" fill="none"
+         stroke="currentColor" stroke-width="4" aria-hidden="true">
+      <circle cx="24" cy="24" r="19"/>
+      <circle cx="24" cy="19" r="6"/>
+      <path d="M11 37a13 13 0 0 1 26 0"/>
+    </svg>
+    <h2 id="identity-title">Personal Information</h2>
+
+    <label class="identity-field" for="display-name">
+      <span>NAME <small>(optional)</small></span>
+      <input id="display-name" maxlength="80" autocomplete="nickname" autofocus>
+    </label>
+    <label class="identity-field" for="city-name">
+      <span>YOUR PREFERRED CITY NAME</span>
+      <input id="city-name" maxlength="80" autocomplete="off" required>
+    </label>
+
+    <label class="identity-motion">
+      <span>Accessibility</span>
+      <input id="identity-reduce-motion" type="checkbox" role="switch"
+             aria-label="Reduce city animation">
+    </label>
+
+    <button class="identity-save" type="submit">Save</button>
+    <p id="identity-status" role="status"></p>
+  </form>
 </dialog>
 <dialog id="guidebook" aria-labelledby="guide-title">
 <div class="row"><h2 id="guide-title">City guidebook</h2><button id="guide-close">Close</button></div>
@@ -64,6 +95,7 @@ SOFTWARE.
 <script src="./vendor/three.min.js"></script>
 
 <script src="./vendor/GLTFLoader.js"></script>
-<script type="module" src="./js/city.js?v=local-profile"></script>
+<script type="module" src="./js/city.js?v=indexeddb"></script>
+<script type="module" src="./js/pwa.js"></script>
 </body>
 </html>
