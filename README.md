@@ -1,8 +1,5 @@
-<<<<<<< HEAD
 # BridgeMesh
-=======
 # CHI BridgeMesh
->>>>>>> 6ae8edb (readme.md updated)
 
 BridgeMesh is a browser-based 3D city that grows as you record CHI connections.
 
