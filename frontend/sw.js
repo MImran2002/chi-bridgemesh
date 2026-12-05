@@ -1,4 +1,4 @@
-const cacheName = 'bridgemesh-core-v5';
+const cacheName = 'bridgemesh-core-v7';
 const scope = self.registration.scope;
 const core = [
   "./index.html",

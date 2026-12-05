@@ -2330,9 +2330,7 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
   let picks={};
   function showPicks(){
     const {person,session}=picks;
-    get('network-selection').hidden=!person&&!session;
-    get('network-person-rating').hidden=!person;
-    get('network-item-rating').hidden=Boolean(person)||!session;
+    get('network-next').disabled=!person&&!session;
     get('network-link-hint').textContent=person
       ?session?'':'Optional: search for a session, paper, or poster to link.'
       :'';
@@ -2373,10 +2371,6 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
         get('query').value='';
         showPicks();
         search();
-        get('network-search-section').open=false;
-        const selection=get('network-selection');
-        selection.tabIndex=-1;
-        selection.focus();
       };
       return button;
     }));
@@ -2390,8 +2384,9 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     const previous=moments.find(moment=>moment.id===item.id);
     const value={
       id:item.id,
-      rating:Number(get(picks.person?'personRating':'rating').value),
+      rating:Number(document.querySelector('input[name="memory-rating"]:checked').value),
       note:get('note').value.trim(),
+      tags:[...memoryTags],
       savedAt:previous?.savedAt||new Date().toISOString(),
       ...(picks.person&&picks.session?{session:picks.session.id}:{}),
       ...(item.id.startsWith('custom-')?{customName:item.title}:{})
@@ -2411,6 +2406,8 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     get('entry').close();
     picks={};
     get('note').value='';
+    memoryTags=[];
+    memoryEntryId=null;
     get('feedback').textContent='';
     generateLayout();
     render();
@@ -2428,7 +2425,9 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
       title.textContent=item.title;
       const metadata=document.createElement('p');
       const saved=moment.savedAt?new Date(moment.savedAt).toLocaleDateString():'';
-      metadata.textContent=[item.type,moment.rating+'/5 stars',labels.get(moment.id),saved].filter(Boolean).join(' · ');
+      const tags=Array.isArray(moment.tags)?moment.tags.join(', '):'';
+      metadata.textContent=[item.type,moment.rating+'/5 stars',labels.get(moment.id),tags,saved]
+        .filter(Boolean).join(' · ');
       const note=document.createElement('p');
       note.textContent=moment.note||'';
       entry.append(title,metadata,note);
@@ -2460,6 +2459,8 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
   get('test-reset').onclick=()=>{testCount=0;generateLayout();render();};
   get('filter').onchange=()=>{applyFilter();render();};
   get('open').onclick=()=>{
+    get('network-selection').hidden=true;
+    get('network-choose').hidden=false;
     manualSection.open=false;
     searchSection.open=true;
     search();
@@ -2480,6 +2481,76 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     if(!name.value)name.value=get('query').value.trim().slice(0,80);
     name.focus();
   });
+  let memoryTags=[];
+  let memoryEntryId=null;
+
+  function drawMemoryTags(){
+    get('memory-tags').replaceChildren(...memoryTags.map(tag=>{
+      const chip=document.createElement('button');
+      chip.type='button';
+      chip.textContent=tag+' ×';
+      chip.setAttribute('aria-label','Remove tag '+tag);
+      chip.onclick=()=>{
+        memoryTags=memoryTags.filter(value=>value!==tag);
+        drawMemoryTags();
+        get('show-tag-input').focus();
+      };
+      return chip;
+    }));
+  }
+
+  get('network-next').onclick=()=>{
+    const item=picks.person||picks.session;
+    if(!item)return;
+    if(memoryEntryId!==item.id){
+      const saved=moments.find(moment=>moment.id===item.id);
+      memoryEntryId=item.id;
+      memoryTags=Array.isArray(saved?.tags)?[...saved.tags]:[];
+      get('note').value=saved?.note||'';
+      get('memory-star-'+(saved?.rating||3)).checked=true;
+    }
+    get('memory-title').textContent=item.title;
+    get('memory-context').textContent=picks.person&&picks.session
+      ?'Linked to '+picks.session.title
+      :[item.type,item.description].filter(Boolean).join(' · ');
+    get('network-choose').hidden=true;
+    get('network-selection').hidden=false;
+    get('memory-tag-form').hidden=true;
+    drawMemoryTags();
+    get('memory-title').focus();
+  };
+
+  get('network-back').onclick=()=>{
+    get('network-selection').hidden=true;
+    get('network-choose').hidden=false;
+    get('network-next').focus();
+  };
+
+  get('show-tag-input').onclick=()=>{
+    get('memory-tag-form').hidden=false;
+    get('memory-tag').focus();
+  };
+
+  get('memory-tag-form').onsubmit=event=>{
+    event.preventDefault();
+    const input=get('memory-tag');
+    const tag=input.value.trim();
+    if(!tag)return;
+    if(!memoryTags.some(value=>value.toLowerCase()===tag.toLowerCase())){
+      memoryTags.push(tag);
+    }
+    input.value='';
+    get('memory-tag-form').hidden=true;
+    drawMemoryTags();
+    get('show-tag-input').focus();
+  };
+
+  // Opening the other section switches accordions. Clicking the open one keeps it open.
+  for(const section of [searchSection,manualSection]){
+    section.querySelector('summary').addEventListener('click',event=>{
+      if(section.open)event.preventDefault();
+    });
+  }
   get('query').oninput=search;
   get('clear-query').onclick=()=>{
     get('query').value='';

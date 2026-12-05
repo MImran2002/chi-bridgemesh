@@ -340,3 +340,55 @@ body.is-welcome .network-bar, body.is-welcome .city-controls { visibility: hidde
   border-top: 1px solid #dce4e7;
   padding-top: .65rem;
 }
+
+/* Add Network details step */
+#entry .network-primary {
+  display: block;
+  width: 80%;
+  min-height: 2.75rem;
+  margin: .9rem auto 0;
+  border: 0;
+  border-radius: .35rem;
+  background: #202020;
+  color: #fff;
+}
+#entry .network-primary:disabled { opacity: .45; cursor: default; }
+#entry #network-selection { border-top: 0; padding-top: 0; }
+#entry #network-back { border: 0; background: #fff; padding-left: 0; }
+#entry .memory-connection {
+  border-bottom: 1px solid #202020;
+  padding: .55rem 0;
+  margin-bottom: .65rem;
+  overflow-wrap: anywhere;
+}
+#entry .memory-rating { border: 0; margin: 0 0 .7rem; padding: 0; }
+#entry .memory-rating legend { font-size: .85rem; }
+#entry .memory-stars { display: inline-flex; position: relative; }
+#entry .memory-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#entry .memory-stars label {
+  display: grid;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  place-items: center;
+  font-size: 1.35rem;
+  color: #858585;
+  cursor: pointer;
+}
+#entry .memory-stars label:has(~ input:checked),
+#entry .memory-stars input:checked + label { color: #ffbd13; }
+#entry .memory-stars input:focus-visible + label { outline: 2px solid #286da7; }
+#entry #note {
+  margin-top: .25rem;
+  min-height: 7rem;
+  resize: vertical;
+  border: 1.5px solid #202020;
+  background: #fff;
+}
+#entry .memory-tags { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+#entry .memory-tags button, #entry #show-tag-input {
+  padding: .2rem .45rem;
+  min-height: 2rem;
+  border: 1px solid #202020;
+  background: #fff;
+}
+#entry #memory-tag { flex: 1; min-width: 8rem; }
