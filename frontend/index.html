@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bridgework · City Model</title>
+<!--
+Townhouse party-edge rule adapted from Little City.
+https://github.com/yaoderek/littlecity.io/blob/20e20eb8ad312294a5ae8ed83c65f14656f94f4d/src/gen/house/house.gen.ts
+
+MIT License
+
+Copyright (c) 2026 Derek Yao and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<link rel="stylesheet" href="/css/city.css">
+</head>
+<body>
+<header class="panel"><h1 id="city-title">Bridgework Three Rivers</h1><p id="bridge-progress" aria-live="polite"></p><p id="summary">Drag to orbit · scroll to zoom</p><p id="test-inventory" hidden></p></header>
+<nav class="panel tools" aria-label="Camera controls"><button id="demo">Populate test city</button><button id="exit-preview" hidden>Exit city test</button><button id="test-next">Test +5</button><button id="test-reset" hidden>Reset test</button><button id="crossing" aria-pressed="true">Hide bridges</button><button id="reset">Overview</button><button id="drag-mode" aria-pressed="true" title="Toggle between orbit and pan">Drag to orbit</button><button id="orbit-left" aria-label="Rotate view left">↶</button><button id="orbit-right" aria-label="Rotate view right">↷</button><button id="tilt" aria-pressed="false">Tilt view</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></nav>
+<div class="panel themes"><label for="filter">Theme</label><select id="filter"></select><button id="open">Add connection</button><button id="settings">City settings</button><button id="guide">Guidebook</button></div>
+<dialog id="identity" aria-labelledby="identity-title">
+<form id="identity-form">
+<h2 id="identity-title">Name your city</h2>
+<p><label for="display-name">Your display name</label></p>
+<input id="display-name" maxlength="80" required>
+<p><label for="city-name">City name</label></p>
+<input id="city-name" maxlength="80" required>
+<div class="row"><button type="submit">Save names</button><button id="identity-close" type="button">Close</button></div>
+<p id="identity-status" role="status"></p>
+</form>
+</dialog>
+<dialog id="guidebook" aria-labelledby="guide-title">
+<div class="row"><h2 id="guide-title">City guidebook</h2><button id="guide-close">Close</button></div>
+<h3>Journey</h3><div id="journey"></div>
+<h3>Roadmap</h3><div id="roadmap"></div>
+</dialog>
+<dialog id="entry"><div class="row"><strong>Add a CHI connection</strong><button id="close">Close</button></div>
+<label for="query">Search CHI 2026 sessions, papers, or people</label><input id="query" type="search">
+<div id="results"></div><div class="row" id="picks"></div>
+<div class="row"><label>Session or paper rating <select id="rating"><option >1</option><option >2</option><option selected>3</option><option >4</option><option >5</option></select></label><label>Person rating <select id="personRating"><option >1</option><option >2</option><option selected>3</option><option >4</option><option >5</option></select></label></div>
+<label for="note">What was memorable?</label><textarea id="note" rows="2"></textarea>
+<div class="row"><button id="save">Save connection</button><p id="feedback" role="status"></p></div>
+<p><a href="https://chidigitalexperience.org/programme-data/">CHI program data</a> © ACM CHI 2027 · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p></dialog>
+
+<p id="status" class="panel" role="status">Loading the valley…</p>
+<script src="/vendor/three.min.js"></script>
+
+<script src="/vendor/GLTFLoader.js"></script>
+<script type="module" src="/js/city.js"></script>
+</body>
+</html>
