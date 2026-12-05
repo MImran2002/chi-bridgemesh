@@ -1,4 +1,4 @@
-import { loadProfile, saveProfile } from './profile.js';
+import { loadProfile, saveProfile } from './profile.js?v=local-profile';
 
 (async () => {
   const get = id => document.getElementById(id);
@@ -549,7 +549,7 @@ import { loadProfile, saveProfile } from './profile.js';
 
   const bridge=new THREE.Group();
   scene.add(bridge);
-  const catalogResponse = await fetch('/assets/data/chi-catalog.json');
+  const catalogResponse = await fetch(new URL('../assets/data/chi-catalog.json', import.meta.url));
   if (!catalogResponse.ok) throw new Error('Could not load the CHI catalog.');
   const data = await catalogResponse.json();
   const items=[
@@ -587,8 +587,8 @@ import { loadProfile, saveProfile } from './profile.js';
     event.preventDefault();
     const displayName=get('display-name').value.trim();
     const cityName=get('city-name').value.trim();
-    if(!displayName||!cityName){
-      get('identity-status').textContent='Enter both names to save your city.';
+    if(!cityName){
+      get('identity-status').textContent='Enter a city name.';
       return;
     }
     const next={displayName,cityName};
@@ -765,7 +765,7 @@ import { loadProfile, saveProfile } from './profile.js';
     if(crossing.index===0)return;
     try{
       const gltf = await new THREE.GLTFLoader().loadAsync(
-        `/assets/models/bridge-${crossing.index}.glb`
+        new URL(`../assets/models/bridge-${crossing.index}.glb`, import.meta.url).href
       );
       const bounds=new THREE.Box3().setFromObject(gltf.scene);
       const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -912,7 +912,7 @@ import { loadProfile, saveProfile } from './profile.js';
       z:center.z+side*1.79,
       angle:side===1?0:Math.PI,
       streetZ:side===1?corners[2].z:corners[0].z,
-      district,frontage:center.x+','+center.z+','+side,rowCenter:center.x
+      district,blockCenter:center,frontage:center.x+','+center.z+','+side,rowCenter:center.x
     })));
   }
   const rejectedBlocks=new Set();
@@ -1439,6 +1439,50 @@ import { loadProfile, saveProfile } from './profile.js';
       box('#678fa7',0,top+.20,center+d*.35,.20,.175,.043,'glass');
     }
   }
+  const towerFiles = fetch(new URL('../assets/models/towers/catalog.json', import.meta.url))
+    .then(response => response.ok ? response.json() : [])
+    .then(files => Array.isArray(files) ? files : [])
+    .catch(() => []);
+  const towerModels = new Map();
+
+  function buildBlockTower(node,kind,seed){
+    const width=blockSize-2*streetWidth-.14;
+    const height=kind==='tower'?18:15;
+    node.scale.setScalar(1);
+    object(cube,'#d4c9b6',0,.10,0,width,.2,width,0,node);
+    const placeholder=object(cube,'#7d92aa',0,height/2+.2,0,width*.8,height,width*.8,0,node);
+
+    towerFiles.then(async files=>{
+      if(!files.length||!node.parent)return;
+      const hash=Array.from(String(seed)).reduce(
+        (value,char)=>(Math.imul(value,31)+char.charCodeAt(0))>>>0,0);
+      const filename=encodeURIComponent(files[hash%files.length]);
+      const url=new URL('../assets/models/towers/'+filename,import.meta.url).href;
+      if(!towerModels.has(url)){
+        towerModels.set(url,new THREE.GLTFLoader().loadAsync(url).catch(error=>{
+          towerModels.delete(url);
+          throw error;
+        }));
+      }
+      const {scene:model}=await towerModels.get(url);
+      if(!node.parent)return;
+      const bounds=new THREE.Box3().setFromObject(model);
+      const size=bounds.getSize(new THREE.Vector3());
+      if(!(size.x>0&&size.y>0&&size.z>0))return;
+      const center=bounds.getCenter(new THREE.Vector3());
+      const tower=new THREE.Group();
+      const copy=model.clone(true);
+      copy.position.sub(new THREE.Vector3(center.x,bounds.min.y,center.z));
+      tower.add(copy);
+      tower.scale.set(width*.94/size.x,height/size.y,width*.94/size.z);
+      tower.position.y=.2;
+      placeholder.removeFromParent();
+      node.add(tower);
+      applyFilter();
+      render();
+    }).catch(error=>console.warn('Could not load tower model.',error));
+  }
+
   function landmark(parcel,kind,theme,seed){
     const {x,z,angle,streetZ}=parcel;
     const node=new THREE.Group();
@@ -1448,6 +1492,10 @@ import { loadProfile, saveProfile } from './profile.js';
     node.scale.setScalar(size);
     node.userData={theme,kind};
     layout.add(node);
+    if(parcel.towerBlock){
+      buildBlockTower(node,kind,seed);
+      return node;
+    }
     const modelColor=color=>atlasColors.get(color)||createModelColor(color);
     const garden=['sakura','fountain','stone','playground','pitch','grove'].includes(kind);
     const stroke=kind==='house'?houseInk:ink;
@@ -2110,7 +2158,7 @@ import { loadProfile, saveProfile } from './profile.js';
     };
     if(!cityTest){
       const towerCount=moments.filter(moment=>tallKinds.has(descriptor(moment))).length;
-      while(districts[0].length*4<towerCount&&growDowntown()){}
+      while(districts[0].length<towerCount&&growDowntown()){}
       const lowRiseCount=moments.length-towerCount;
       expandCity(districts[0].length*4+lowRiseCount);
     }
@@ -2136,8 +2184,11 @@ import { loadProfile, saveProfile } from './profile.js';
     const downtownDistance=lot=>(lot.x-downtownX)**2+(lot.z-downtownZ)**2;
     available[0].sort((a,b)=>Boolean(a.infill)-Boolean(b.infill)||downtownDistance(a)-downtownDistance(b));
     for(const entry of entries.filter(entry=>tallKinds.has(entry.kind))){
-      const parcel=available[0][0]?.infill?null:available[0].shift();
-      if(parcel)plans.push({...entry,parcel,seed:entry.seed??entry.theme+':'+plans.length});
+      const center=available[0].find(lot=>lot.blockCenter)?.blockCenter;
+      if(!center)break;
+      available[0]=available[0].filter(lot=>lot.blockCenter!==center);
+      const parcel={x:center.x,z:center.z,angle:0,district:0,towerBlock:true};
+      plans.push({...entry,parcel,seed:entry.seed??entry.theme+':'+plans.length});
     }
     for(const entry of entries.filter(entry=>!tallKinds.has(entry.kind))){
       if(entry.parcel){

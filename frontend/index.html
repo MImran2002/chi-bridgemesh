@@ -30,7 +30,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
-<link rel="stylesheet" href="/css/city.css">
+<link rel="stylesheet" href="./css/city.css">
 </head>
 <body>
 <header class="panel"><h1 id="city-title">Bridgework Three Rivers</h1><p id="bridge-progress" aria-live="polite"></p><p id="summary">Drag to orbit · scroll to zoom</p><p id="test-inventory" hidden></p></header>
@@ -39,7 +39,7 @@ SOFTWARE.
 <dialog id="identity" aria-labelledby="identity-title">
 <form id="identity-form">
 <h2 id="identity-title">Name your city</h2>
-<p><label for="display-name">Your display name</label></p>
+<p><label for="display-name">Nickname (optional)</label></p>
 <input id="display-name" maxlength="80" required>
 <p><label for="city-name">City name</label></p>
 <input id="city-name" maxlength="80" required>
@@ -61,9 +61,9 @@ SOFTWARE.
 <p><a href="https://chidigitalexperience.org/programme-data/">CHI program data</a> © ACM CHI 2027 · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p></dialog>
 
 <p id="status" class="panel" role="status">Loading the valley…</p>
-<script src="/vendor/three.min.js"></script>
+<script src="./vendor/three.min.js"></script>
 
-<script src="/vendor/GLTFLoader.js"></script>
-<script type="module" src="/js/city.js"></script>
+<script src="./vendor/GLTFLoader.js"></script>
+<script type="module" src="./js/city.js?v=local-profile"></script>
 </body>
 </html>
