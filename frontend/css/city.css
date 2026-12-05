@@ -503,3 +503,57 @@ body.is-welcome .network-bar, body.is-welcome .city-controls { visibility: hidde
   min-height: 2.5rem;
 }
 .journal-pagination button:disabled { opacity: .4; }
+
+/* Combined Map controls */
+.city-controls {
+  --map-controls-top: max(.75rem, env(safe-area-inset-top));
+  top: var(--map-controls-top);
+  right: max(.5rem, env(safe-area-inset-right));
+  bottom: auto;
+  width: max-content;
+  max-width: calc(100vw - 1rem);
+}
+.city-controls .tools {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem;
+  width: min(19rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - var(--map-controls-top) - 4rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .55rem;
+}
+.city-controls .map-theme-control {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .55rem;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid #d9d9d9;
+}
+.city-controls .map-theme-control select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid #202020;
+  background: #fff;
+  color: #202020;
+}
+.city-controls .tools button {
+  min-height: 2.75rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.city-controls .tools button[hidden] { display: none; }
+.city-controls summary {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: .65rem .75rem;
+}
+@media (max-width: 1020px) {
+  .city-controls {
+    --map-controls-top: calc(var(--city-overview-bottom, 7.65rem) + .5rem);
+  }
+}

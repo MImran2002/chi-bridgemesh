@@ -56,9 +56,14 @@ SOFTWARE.
     <button id="edit-city" type="button" aria-label="Edit city name"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 15-1 5 5-1L20 7l-4-4L4 15z M13 6l4 4"/></svg></button>
   </div>
 </header>
-<details class="city-controls"><summary>Map controls</summary><nav class="tools" aria-label="Camera controls"><button id="demo">Populate test city</button><button id="exit-preview" hidden>Exit city test</button><button id="test-next">Test +5</button><button id="test-reset" hidden>Reset test</button><button id="crossing" aria-pressed="true">Hide bridges</button><button id="reset">Overview</button><button id="drag-mode" aria-pressed="true" title="Toggle between orbit and pan">Drag to orbit</button><button id="orbit-left" aria-label="Rotate view left">↶</button><button id="orbit-right" aria-label="Rotate view right">↷</button><button id="tilt" aria-pressed="false">Tilt view</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></nav></details>
+<details class="city-controls"><summary>Map controls</summary><nav class="tools" aria-label="Camera controls">
+  <div class="map-theme-control">
+    <label for="filter">Theme</label>
+    <select id="filter"></select>
+  </div>
+<button id="demo">Populate test city</button><button id="exit-preview" hidden>Exit city test</button><button id="test-next">Test +5</button><button id="test-reset" hidden>Reset test</button><button id="crossing" aria-pressed="true">Hide bridges</button><button id="reset">Overview</button><button id="drag-mode" aria-pressed="true" title="Toggle between orbit and pan">Drag to orbit</button><button id="orbit-left" aria-label="Rotate view left">↶</button><button id="orbit-right" aria-label="Rotate view right">↷</button><button id="tilt" aria-pressed="false">Tilt view</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></nav></details>
 
-<div class="panel themes"><label for="filter">Theme</label><select id="filter"></select></div>
+
 <nav class="network-bar" aria-label="City actions">
   <button id="guide" type="button" aria-label="Open guidebook"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5a2 2 0 0 1 0-4h14 M5 4a2 2 0 0 0-2 2v12 M8 8h7 M8 12h5"/></svg></button>
   <button id="open" type="button">Add Network</button>

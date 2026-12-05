@@ -1,7 +1,0 @@
-CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY NOT NULL,
-    display_name TEXT NOT NULL CHECK (length(display_name) BETWEEN 1 AND 80),
-    city_name TEXT NOT NULL CHECK (length(city_name) BETWEEN 1 AND 80),
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);

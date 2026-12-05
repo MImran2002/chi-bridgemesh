@@ -4,13 +4,19 @@ Bridgework is a browser-based 3D city that grows as you record CHI connections.
 
 ## Run locally
 
-Use Python 3.10 or newer. From the extracted project directory:
+From the repository root, start the static frontend with Python 3:
 
-```sh
-python3 -m backend.server
+```bash
+python3 -m http.server 8001 --bind 127.0.0.1 --directory frontend
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in a WebGL-enabled browser. Python's standard library serves the frontend and API. The project bundles Three.js, the CHI catalog, and the bridge models. Use `--port 8001` if port 8000 is busy.
+Open [http://127.0.0.1:8001/](http://127.0.0.1:8001/) in your browser.
+Press `Ctrl+C` in the terminal to stop the local server.
+
+BridgeMesh runs entirely in the browser. Python only serves the frontend
+files for local development. City settings and saved connections are stored
+on your device with IndexedDB. Use the same browser, address, and port
+to reopen your saved city.
 
 ## Project layout
 
