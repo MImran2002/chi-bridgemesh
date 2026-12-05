@@ -553,8 +553,8 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
   if (!catalogResponse.ok) throw new Error('Could not load the CHI catalog.');
   const data = await catalogResponse.json();
   const items=[
-    ...data.records.map(([,title,type],index)=>({id:'s'+index,title,type,refs:[index]})),
-    ...data.people.map(([id,title,refs])=>({id,title,type:'Person',refs}))
+    ...data.records.map(([,title,type,description],index)=>({id:'s'+index,title,type,description,refs:[index]})),
+    ...data.people.map(([id,title,refs,description])=>({id,title,type:'Person',refs,description}))
   ];
   const byId=new Map(items.map(item=>[item.id,item]));
   const ignored=new Set('design research study studies work paper results use using based approach participants methods data systems system user users interactive interaction human computer hci develop workshop evaluation findings provide show explore used existing new different understand proposed analysis technology understanding'.split(' '));
@@ -573,6 +573,7 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     console.error('Could not load the saved profile.', error);
   }
   function updateIdentity(){
+    get('overview-name').textContent=identity.displayName?.trim()||'—';
     get('city-title').textContent=identity.cityName||'Bridgework Three Rivers';
   }
   function openIdentity(){
@@ -583,6 +584,14 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     get('identity').showModal();
   }
   get('settings').onclick=openIdentity;
+  get('edit-city').onclick=()=>{
+    openIdentity();
+    get('city-name').focus();
+  };
+  get('print-city').onclick=()=>{
+    render();
+    window.print();
+  };
   get('identity-close').onclick=()=>get('identity').close();
   get('identity-form').onsubmit=async event=>{
     event.preventDefault();
@@ -617,6 +626,11 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
   updateIdentity();
   try {
     const saved=await loadMoments();
+    if(Array.isArray(saved))for(const moment of saved){
+      if(typeof moment?.id==='string'&&moment.id.startsWith('custom-')&&typeof moment.customName==='string'){
+        byId.set(moment.id,{id:moment.id,title:moment.customName,type:'Person',refs:[]});
+      }
+    }
     if(Array.isArray(saved))moments=saved.filter(m=>byId.has(m.id)&&Number.isInteger(m.rating)&&m.rating>=1&&m.rating<=5);
   }catch{}
   const bridgeModels=[
@@ -630,14 +644,19 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
   // Pick permanent, separated crossings. Endpoints connect to existing bank roads.
   const bankPoints=continuousRoads.flat();
   const candidates=bridgeSites.flatMap(span=>{
-    const approaches=[span.a,span.b].map(landing=>{
+    const rampInset=.0+Math.min(2.8,span.a.distanceTo(span.b)*.17);
+    const fraction=rampInset/span.a.distanceTo(span.b);
+    const deckA=span.a.clone().lerp(span.b,fraction);
+    const deckB=span.b.clone().lerp(span.a,fraction);
+    const approaches=[span.a,span.b].map((landing,index)=>{
+      const deckEnd=index===0?deckA:deckB;
       const near=bankPoints.reduce((best,p)=>p.distanceTo(landing)<best.distanceTo(landing)?p:best);
       if(near.distanceTo(landing)>3 || !roadClear(landing,near))return null;
-      const count=Math.max(3,Math.ceil(near.distanceTo(landing)/.25)+1);
-      return Array.from({length:count},(_,i)=>landing.clone().lerp(near,i/(count-1)));
+      const count=Math.max(6,Math.ceil(near.distanceTo(deckEnd)/.2)+1);
+      return Array.from({length:count},(_,i)=>deckEnd.clone().lerp(near,i/(count-1)));
     });
     if(approaches.some(route=>!route))return [];
-    return [{...span,approaches,center:span.a.clone().lerp(span.b,.5)}];
+    return [{a:deckA,b:deckB,approaches,center:span.a.clone().lerp(span.b,.5)}];
   });
   const anchor=new THREE.Vector3(0,0,4);
   const crossings=[];
@@ -784,12 +803,21 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
       const dx=end.x-start.x, dz=end.z-start.z;
       const lengthSquared=dx*dx+dz*dz;
       if(lengthSquared<=.015**2)continue;
-      const lift=bridgeDeckHeight(crossing)-roadSurface(start.x,start.z);
+      const deckY=bridgeDeckHeight(crossing)+.04;
+      const roadY=roadSurface(end.x,end.z);
       const rampSurface=(x,z)=>{
         const t=THREE.MathUtils.clamp(((x-start.x)*dx+(z-start.z)*dz)/lengthSquared,0,1);
-        return roadSurface(x,z)+lift*(1-t*t*(3-2*t));
+        const grade=THREE.MathUtils.lerp(deckY,roadY,t*t*(3-2*t));
+        return Math.max(grade,terrainSurface(x,z)+.08);
       };
       stripedRoad(approach,roadHalfWidth,crossing.root,rampSurface);
+      const left=approach.map(p=>rampSurface(p.x,p.z));
+      for(let i=1;i<approach.length-1;i+=4){
+        const p=approach[i], ground=terrainSurface(p.x,p.z);
+        const height=left[i]-ground-.1;
+        if(height>.22)object(cube,'#a49381',p.x,ground+height/2,p.z,
+          .25,height,.25,0,crossing.root);
+      }
     }
     const placeholder=paintBridge(crossing);
     if(crossing.index===0)return;
@@ -823,7 +851,17 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     }
     const next=crossings.find(crossing=>crossing.milestone>total);
     const progress=next?(next.milestone-total)+' to '+next.name:'All bridges unlocked';
-    get('bridge-progress').textContent=logged+' logged'+(testCount?' + '+testCount+' test':'')+' · '+unlocked+'/'+crossings.length+' bridges'+(cityTest&&total<5?' (1 preview)':'')+' · '+progress;
+    get('bridge-progress').textContent=String(unlocked);
+    get('bridge-progress').title=progress;
+    const counts={people:0,sessions:0,papers:0};
+    for(const moment of moments){
+      const type=byId.get(moment.id)?.type?.toLowerCase();
+      if(type==='person')counts.people++;
+      else if(type==='session')counts.sessions++;
+      else if(type)counts.papers++;
+    }
+    get('connection-count').textContent=
+      counts.people+' people, '+counts.sessions+' sessions, '+counts.papers+' papers';
     get('test-next').disabled=unlocked===crossings.length;
     get('test-reset').hidden=testCount===0;
     get('crossing').disabled=unlocked===0;
@@ -1782,16 +1820,27 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     walk.userData={theme,walk:true};
     return node;
   }
-  // Streets carry vehicles. Street-side structures and decoration stay within lots.
-  for(const [index,{center}] of districts[0].entries()){
-    if(index%2===0){
-      const cx=center.x+.5,cz=center.z+3.52,cy=roadSurface(cx,cz);
-      const color=['#db7569','#74a9b9','#e5bb69'][index%3];
-      outline(object(cube,color,cx,cy+.14,cz,1.02,.23,.37));
-      outline(object(cube,'#c4dce2',cx-.04,cy+.31,cz,.54,.18,.33));
-      for(const dx of [-.33,.33])object(cube,'#494650',cx+dx,cy+.08,cz,.15,.14,.40);
-    }
+  const movingCars=continuousRoads.filter(route=>route.length>12).map((route,index)=>{
+    const car=new THREE.Group();
+    scene.add(car);
+    const paint=['#db7569','#74a9b9','#e5bb69'][index%3];
+    object(cube,paint,0,.14,0,1.02,.23,.37,0,car);
+    object(cube,'#c4dce2',-.06,.31,0,.54,.15,.33,0,car);
+    for(const x of [-.33,.33])object(cube,'#494650',x,.08,0,.15,.14,.40,0,car);
+    return {car,route};
+  });
+  function moveCars(time){
+    movingCars.forEach(({car,route},index)=>{
+      const position=(index*11+time*3)%(route.length-1);
+      const i=Math.floor(position),a=route[i],b=route[i+1];
+      const angle=Math.atan2(b.z-a.z,b.x-a.x);
+      const x=THREE.MathUtils.lerp(a.x,b.x,position-i)+Math.sin(angle)*.35;
+      const z=THREE.MathUtils.lerp(a.z,b.z,position-i)-Math.cos(angle)*.35;
+      car.position.set(x,roadSurface(x,z),z);
+      car.rotation.y=-angle;
+    });
   }
+  moveCars(0);
   // The civic park occupies the open land between downtown and the river.
   const pointPark=new THREE.Group();
   pointPark.position.set(parkX,Math.max(height(parkX,parkZ),terrainSurface(parkX,parkZ)),parkZ);
@@ -2275,60 +2324,96 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     const requested=groups.reduce((sum,group)=>sum+group.members.length,0);
     const forestCount=cityTest||requested>plans.length?plantOpenLand():0;
     const overflow=requested>plans.length?' · '+(requested-plans.length)+' awaiting a lot':'';
-    get('summary').textContent=cityTest
-      ?placed.length+' test places across '+new Set(placed.map(p=>p.district)).size+' districts'+overflow
-      :groups.length?groups.length+' themes · '+plans.length+' mapped places'+overflow+
-        (neighbors.length?' · '+neighbors.length+' neighboring homes':'')+
-        (forestCount?' · '+forestCount+' trees':''):'Add a moment to grow the city.';
-    get('test-inventory').hidden=!cityTest;
     for(const kind of ['lookout','tennis','flowerPark'])totals.set(kind,placed.filter(lot=>lot.kind===kind).length);
     totals.set('house',placed.filter(lot=>lot.kind==='house').length);
-    get('test-inventory').textContent=testKinds.filter(kind=>totals.get(kind)>0)
-      .map(kind=>siteNames[kind]+' ×'+totals.get(kind)).join(' · ');
   }
   let picks={};
   function showPicks(){
+    const {person,session}=picks;
+    get('network-selection').hidden=!person&&!session;
+    get('network-person-rating').hidden=!person;
+    get('network-item-rating').hidden=Boolean(person)||!session;
+    get('network-link-hint').textContent=person
+      ?session?'':'Optional: search for a session, paper, or poster to link.'
+      :'';
     get('picks').replaceChildren(...Object.entries(picks).map(([key,item])=>{
       const button=document.createElement('button');
+      button.type='button';
       button.textContent=item.title+' ×';
-      button.onclick=()=>{delete picks[key];showPicks();};
+      button.setAttribute('aria-label','Remove '+item.title);
+      button.onclick=()=>{delete picks[key];showPicks();search();};
       return button;
     }));
   }
+
   function search(){
     const q=get('query').value.trim().toLowerCase();
-    const found=q?items.filter(i=>i.title.toLowerCase().includes(q)).slice(0,24):items.filter(i=>/post-growth|captioning|wayfinding/i.test(i.title)).slice(0,8);
-    get('results').replaceChildren(...found.map(item=>{
-      const b=document.createElement('button');b.textContent=item.type+' · '+item.title;
-      b.onclick=()=>{picks[item.type==='Person'?'person':'session']=item;showPicks();};
-      return b;
+    get('clear-query').hidden=!get('query').value;
+    const custom=[...byId.values()].filter(item=>item.id.startsWith('custom-'));
+    const related=picks.person?.refs?.map(index=>byId.get('s'+index)).filter(Boolean)||[];
+    const results=q?[...items,...custom].filter(item=>item.title.toLowerCase().includes(q)).slice(0,30)
+      :related.length?related.slice(0,12):items.filter(item=>item.type==='Session').slice(0,5);
+    get('results').replaceChildren(...results.map(item=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='network-result';
+      const icon=document.createElement('span');
+      icon.className='network-result-icon';
+      icon.setAttribute('aria-hidden','true');
+      icon.textContent=item.type==='Person'?'♙':'▤';
+      const text=document.createElement('span');
+      const title=document.createElement('strong');
+      const detail=document.createElement('small');
+      title.textContent=item.title;
+      detail.textContent=[item.type,item.description].filter(Boolean).join(' · ');
+      text.append(title,detail);
+      button.append(icon,text);
+      button.onclick=()=>{
+        picks[item.type==='Person'?'person':'session']=item;
+        get('query').value='';
+        showPicks();
+        search();
+        get('network-search-section').open=false;
+        const selection=get('network-selection');
+        selection.tabIndex=-1;
+        selection.focus();
+      };
+      return button;
     }));
-    if(!found.length)get('results').textContent='No matches.';
+    if(!results.length)get('results').textContent='No matches.';
   }
+
   async function save(){
-    const saveButton=get('save');
-    if(saveButton.disabled)return;
-    if(!Object.keys(picks).length){get('feedback').textContent='Select a person, session, or paper first.';return;}
-    const note=get('note').value.trim();
-    const next=moments.slice();
-    for(const item of Object.values(picks)){
-      const prior=next.findIndex(m=>m.id===item.id);
-      const value={id:item.id,rating:Number(get(item.type==='Person'?'personRating':'rating').value),note,savedAt:next[prior]?.savedAt||new Date().toISOString(),session:item.type==='Person'?picks.session?.id:undefined};
-      if(prior<0)next.push(value);else next[prior]=value;
-    }
-    saveButton.disabled=true;
+    const button=get('save');
+    const item=picks.person||picks.session;
+    if(button.disabled||!item)return;
+    const previous=moments.find(moment=>moment.id===item.id);
+    const value={
+      id:item.id,
+      rating:Number(get(picks.person?'personRating':'rating').value),
+      note:get('note').value.trim(),
+      savedAt:previous?.savedAt||new Date().toISOString(),
+      ...(picks.person&&picks.session?{session:picks.session.id}:{}),
+      ...(item.id.startsWith('custom-')?{customName:item.title}:{})
+    };
+    const next=previous?moments.map(moment=>moment.id===item.id?value:moment):[...moments,value];
+    button.disabled=true;
     try {
       await saveMoments(next);
-    } catch (error) {
-      console.error('Could not save connections.',error);
-      get('feedback').textContent='Your connection could not be saved. Your draft is still here.';
+    } catch(error) {
+      console.error(error);
+      get('feedback').textContent='Could not save the connection. Your draft is still here.';
       return;
     } finally {
-      saveButton.disabled=false;
+      button.disabled=false;
     }
     moments=next;
-    get('entry').close();picks={};get('note').value='';get('feedback').textContent='';
-    generateLayout();render();
+    get('entry').close();
+    picks={};
+    get('note').value='';
+    get('feedback').textContent='';
+    generateLayout();
+    render();
   }
   function showGuidebook(){
     const personalGroups=inferGroups();
@@ -2374,9 +2459,52 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
   get('test-next').onclick=()=>{testCount+=5;generateLayout();render();};
   get('test-reset').onclick=()=>{testCount=0;generateLayout();render();};
   get('filter').onchange=()=>{applyFilter();render();};
-  get('open').onclick=()=>{search();showPicks();get('entry').showModal();get('query').focus();};
+  get('open').onclick=()=>{
+    manualSection.open=false;
+    searchSection.open=true;
+    search();
+    showPicks();
+    get('entry').showModal();
+    get('query').focus();
+  };
   get('close').onclick=()=>get('entry').close();
+  const searchSection=get('network-search-section');
+  const manualSection=get('network-manual-section');
+  searchSection.addEventListener('toggle',()=>{
+    if(searchSection.open)manualSection.open=false;
+  });
+  manualSection.addEventListener('toggle',()=>{
+    if(!manualSection.open)return;
+    searchSection.open=false;
+    const name=get('custom-person-name');
+    if(!name.value)name.value=get('query').value.trim().slice(0,80);
+    name.focus();
+  });
   get('query').oninput=search;
+  get('clear-query').onclick=()=>{
+    get('query').value='';
+    search();
+    get('query').focus();
+  };
+  get('add-custom-person').onclick=()=>{
+    const title=get('custom-person-name').value.trim();
+    if(!title){
+      get('feedback').textContent='Enter a name.';
+      get('custom-person-name').focus();
+      return;
+    }
+    const existing=[...byId.values()].find(item=>
+      item.id.startsWith('custom-')&&item.title.toLowerCase()===title.toLowerCase());
+    const person=existing||{id:'custom-'+crypto.randomUUID(),title,type:'Person',refs:[]};
+    byId.set(person.id,person);
+    picks.person=person;
+    get('network-manual-section').open=false;
+    get('network-search-section').open=true;
+    get('query').value='';
+    get('feedback').textContent='';
+    showPicks();
+    search();
+  };
   get('save').onclick=save;
   get('demo').onclick=()=>{
     if(!cityTest){
@@ -2421,6 +2549,7 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
   generateLayout();
 
   const forest=[];
+  const clearForestRoads=roadClearance(visibleRoads());
   for(let z=-116;z<116;z+=2.15)for(let x=-181;x<181;x+=2.15) {
     const px=x+(random()-.5)*1.9,pz=z+(random()-.5)*1.9;
     const fade=edgeFade(px,pz),woodland=reserve(px,pz);
@@ -2428,7 +2557,7 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     const edge=shore(px,pz);
     if(edge<9||height(px,pz,edge)<1.2||districts.some(blocks=>blocks.some(({center})=>
       Math.abs(px-center.x)<5.5&&Math.abs(pz-center.z)<5.5)))continue;
-    if(bankPoints.some(p=>(px-p.x)**2+(pz-p.z)**2<3.1**2))continue;
+    if(!clearForestRoads(new THREE.Vector3(px,0,pz),2.25))continue;
     const patch=.5+.5*Math.sin(px*.127+Math.cos(pz*.10)*1.5);
     const color=patch>.65?(random()>.4?'#aab67d':'#c5c58b'):
       patch<.32?(random()>.5?'#8ca875':'#a3b782'):(random()>.6?'#b7c588':'#9fb274');
@@ -2595,6 +2724,7 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     if(!lastFrame||time-lastFrame>=40){
       flowTime.value+=lastFrame?Math.min(time-lastFrame,80)/1000:0;
       updateRiverTraffic(flowTime.value);
+      moveCars(flowTime.value);
       lastFrame=time;
       renderer.render(scene,camera);
     }

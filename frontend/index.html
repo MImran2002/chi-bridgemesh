@@ -43,9 +43,27 @@ SOFTWARE.
   </button>
   <div class="welcome-stars" aria-hidden="true"><i></i><i></i><i></i></div>
 </main>
-<header class="panel"><h1 id="city-title">Bridgework Three Rivers</h1><p id="bridge-progress" aria-live="polite"></p><p id="summary">Drag to orbit · scroll to zoom</p><p id="test-inventory" hidden></p></header>
-<nav class="panel tools" aria-label="Camera controls"><button id="demo">Populate test city</button><button id="exit-preview" hidden>Exit city test</button><button id="test-next">Test +5</button><button id="test-reset" hidden>Reset test</button><button id="crossing" aria-pressed="true">Hide bridges</button><button id="reset">Overview</button><button id="drag-mode" aria-pressed="true" title="Toggle between orbit and pan">Drag to orbit</button><button id="orbit-left" aria-label="Rotate view left">↶</button><button id="orbit-right" aria-label="Rotate view right">↷</button><button id="tilt" aria-pressed="false">Tilt view</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></nav>
-<div class="panel themes"><label for="filter">Theme</label><select id="filter"></select><button id="open">Add connection</button><button id="settings">City settings</button><button id="guide">Guidebook</button></div>
+
+<header id="city-overview" class="panel city-overview">
+  <div class="overview-info">
+    <p>Name: <span id="overview-name">—</span></p>
+    <p>City Name: <strong id="city-title">BridgeMesh</strong></p>
+    <p>Connections: <span id="connection-count">0 people, 0 sessions, 0 papers</span></p>
+    <p>Bridges: <span id="bridge-progress" aria-live="polite">0</span></p>
+  </div>
+  <div class="overview-actions">
+    <button id="settings" type="button" aria-label="Personal information"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 19a6 6 0 0 1 12 0"/></svg></button>
+    <button id="edit-city" type="button" aria-label="Edit city name"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 15-1 5 5-1L20 7l-4-4L4 15z M13 6l4 4"/></svg></button>
+  </div>
+</header>
+<details class="city-controls"><summary>Map controls</summary><nav class="tools" aria-label="Camera controls"><button id="demo">Populate test city</button><button id="exit-preview" hidden>Exit city test</button><button id="test-next">Test +5</button><button id="test-reset" hidden>Reset test</button><button id="crossing" aria-pressed="true">Hide bridges</button><button id="reset">Overview</button><button id="drag-mode" aria-pressed="true" title="Toggle between orbit and pan">Drag to orbit</button><button id="orbit-left" aria-label="Rotate view left">↶</button><button id="orbit-right" aria-label="Rotate view right">↷</button><button id="tilt" aria-pressed="false">Tilt view</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></nav></details>
+
+<div class="panel themes"><label for="filter">Theme</label><select id="filter"></select></div>
+<nav class="network-bar" aria-label="City actions">
+  <button id="guide" type="button" aria-label="Open guidebook"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5a2 2 0 0 1 0-4h14 M5 4a2 2 0 0 0-2 2v12 M8 8h7 M8 12h5"/></svg></button>
+  <button id="open" type="button">Add Network</button>
+  <button id="print-city" type="button" aria-label="Print city map"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V3h12v5 M6 17H3V8h18v9h-3 M6 14h12v7H6z M17 11h1"/></svg></button>
+</nav>
 <dialog id="identity" aria-labelledby="identity-title">
   <form id="identity-form">
     <button id="identity-close" class="identity-close" type="button" aria-label="Close">
@@ -83,19 +101,54 @@ SOFTWARE.
 <h3>Journey</h3><div id="journey"></div>
 <h3>Roadmap</h3><div id="roadmap"></div>
 </dialog>
-<dialog id="entry"><div class="row"><strong>Add a CHI connection</strong><button id="close">Close</button></div>
-<label for="query">Search CHI 2026 sessions, papers, or people</label><input id="query" type="search">
-<div id="results"></div><div class="row" id="picks"></div>
-<div class="row"><label>Session or paper rating <select id="rating"><option >1</option><option >2</option><option selected>3</option><option >4</option><option >5</option></select></label><label>Person rating <select id="personRating"><option >1</option><option >2</option><option selected>3</option><option >4</option><option >5</option></select></label></div>
-<label for="note">What was memorable?</label><textarea id="note" rows="2"></textarea>
-<div class="row"><button id="save">Save connection</button><p id="feedback" role="status"></p></div>
-<p><a href="https://chidigitalexperience.org/programme-data/">CHI program data</a> © ACM CHI 2027 · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p></dialog>
+<dialog id="entry" aria-labelledby="network-title">
+  <button id="close" class="network-close" type="button" aria-label="Close">×</button>
+  <h2 id="network-title">Add Network</h2>
+  <details class="network-section" id="network-search-section" open>
+    <summary>Search the CHI program</summary>
+    <div class="network-search">
+      <span aria-hidden="true">⌕</span>
+      <input id="query" type="search" aria-label="Search the CHI program"
+             placeholder="People, sessions, papers, or posters">
+      <button id="clear-query" type="button" aria-label="Clear search" hidden>×</button>
+    </div>
+    <div id="results" aria-label="Search results"></div>
+  </details>
+  <details class="network-section" id="network-manual-section">
+    <summary>Add someone manually</summary>
+    <div id="custom-person-fields">
+      <label for="custom-person-name">Name</label>
+      <input id="custom-person-name" maxlength="80" autocomplete="off">
+      <button id="add-custom-person" type="button">Add person</button>
+    </div>
+  </details>
+  <section id="network-selection" aria-label="Selected connection" hidden>
+    <div class="row" id="picks"></div>
+    <p id="network-link-hint"></p>
+    <div class="row">
+      <label id="network-item-rating">Program item rating
+        <select id="rating"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      </label>
+      <label id="network-person-rating">Person rating
+        <select id="personRating"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      </label>
+    </div>
+    <label for="note">What was memorable?</label>
+    <textarea id="note" rows="2"></textarea>
+    <button id="save" type="button">Save connection</button>
+  </section>
+  <p id="feedback" role="status"></p>
+  <p class="network-credit">CHI 2026 program data ·
+    <a href="https://chidigitalexperience.org/programme-data/">Source</a> ·
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>
+  </p>
+</dialog>
 
 <p id="status" class="panel" role="status">Loading the valley…</p>
 <script src="./vendor/three.min.js"></script>
 
 <script src="./vendor/GLTFLoader.js"></script>
-<script type="module" src="./js/city.js?v=indexeddb"></script>
+<script type="module" src="./js/city.js?v=general-view"></script>
 <script type="module" src="./js/pwa.js"></script>
 </body>
 </html>
