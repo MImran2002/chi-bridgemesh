@@ -42,9 +42,6 @@ Keep the attribution and license notices in the HTML and bundled vendor files.
 | `frontend/index.html` | City interface and dialogs |
 | `frontend/css/city.css` | Styles for the city interface |
 | `frontend/js/city.js` | 3D scene, controls, connection logging, and layout |
-| `frontend/js/profile.js` | Profile API calls |
+| `frontend/js/profile.js` | Browser-side profile storage |
 | `frontend/vendor/` | Three.js and GLTFLoader from the prototype |
 | `frontend/assets/` | CHI catalog and six GLB bridge models |
-| `backend/server.py` | Local HTTP server and profile route |
-| `backend/database.py` | SQLite access |
-| `backend/database/schema.sql` | User table definition |
