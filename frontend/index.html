@@ -97,9 +97,14 @@ SOFTWARE.
   </form>
 </dialog>
 <dialog id="guidebook" aria-labelledby="guide-title">
-<div class="row"><h2 id="guide-title">City guidebook</h2><button id="guide-close">Close</button></div>
-<h3>Journey</h3><div id="journey"></div>
-<h3>Roadmap</h3><div id="roadmap"></div>
+  <h2 id="guide-title">Journal of Networks</h2>
+  <button id="guide-close" type="button" aria-label="Close journal">×</button>
+  <div id="journal-themes"></div>
+  <nav class="journal-pagination" aria-label="Journal pages">
+    <button id="journal-prev" type="button">‹ Prev</button>
+    <span id="journal-page" role="status"></span>
+    <button id="journal-next" type="button">Next ›</button>
+  </nav>
 </dialog>
 <dialog id="entry" aria-labelledby="network-title">
   <button id="close" class="network-close" type="button" aria-label="Close">×</button>

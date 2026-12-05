@@ -2412,46 +2412,109 @@ import { loadProfile, saveProfile, loadMoments, saveMoments } from './profile.js
     generateLayout();
     render();
   }
-  function showGuidebook(){
-    const personalGroups=inferGroups();
-    const labels=new Map(personalGroups.flatMap(group=>group.members.map(moment=>[moment.id,group.name])));
-    const journey=get('journey'),roadmap=get('roadmap');
-    journey.replaceChildren();
-    roadmap.replaceChildren();
-    function appendEntry(container,moment){
-      const item=byId.get(moment.id);
-      const entry=document.createElement('article');
-      const title=document.createElement('strong');
-      title.textContent=item.title;
-      const metadata=document.createElement('p');
-      const saved=moment.savedAt?new Date(moment.savedAt).toLocaleDateString():'';
-      const tags=Array.isArray(moment.tags)?moment.tags.join(', '):'';
-      metadata.textContent=[item.type,moment.rating+'/5 stars',labels.get(moment.id),tags,saved]
-        .filter(Boolean).join(' · ');
-      const note=document.createElement('p');
-      note.textContent=moment.note||'';
-      entry.append(title,metadata,note);
-      container.append(entry);
+  let journalPage=0;
+  let journalGroups=[];
+  const themesPerPage=4;
+
+  function journalEntry(moment){
+    const item=byId.get(moment.id);
+    const linked=byId.get(moment.session);
+    const entry=document.createElement('article');
+    entry.className='journal-entry';
+
+    const icon=document.createElement('span');
+    icon.className='journal-entry-icon';
+    icon.setAttribute('aria-hidden','true');
+    icon.textContent=item.type==='Person'?'♙':'▤';
+
+    const body=document.createElement('div');
+    const meta=document.createElement('div');
+    meta.className='journal-entry-meta';
+    const type=document.createElement('span');
+    type.textContent=item.type;
+    const stars=document.createElement('span');
+    stars.className='journal-stars';
+    stars.setAttribute('role','img');
+    stars.setAttribute('aria-label',moment.rating+' out of 5 stars');
+    stars.textContent='★'.repeat(moment.rating)+'☆'.repeat(5-moment.rating);
+    meta.append(type,stars);
+
+    const title=document.createElement('strong');
+    title.textContent=item.title;
+    body.append(meta,title);
+
+    for(const value of [
+      linked?'Linked to '+linked.title:'',
+      moment.note,
+      Array.isArray(moment.tags)&&moment.tags.length?'Tags: '+moment.tags.join(', '):''
+    ]){
+      if(!value)continue;
+      const line=document.createElement('p');
+      line.textContent=value;
+      body.append(line);
     }
-    const byDate=(a,b)=>(a.savedAt||'').localeCompare(b.savedAt||'');
-    const chronological=moments.slice().sort(byDate);
-    for(const moment of chronological)appendEntry(journey,moment);
-    if(!chronological.length)journey.textContent='Save a connection to start your journey.';
-    const ranked=personalGroups.map(group=>({
-      ...group,
-      fives:group.members.filter(m=>m.rating===5).length,
-      fours:group.members.filter(m=>m.rating===4).length,
-      newest:group.members.slice().sort(byDate).at(-1)
-    })).sort((a,b)=>b.fives-a.fives||b.fours-a.fours||byDate(b.newest,a.newest));
-    for(const group of ranked){
+
+    entry.append(icon,body);
+    return entry;
+  }
+
+  function renderJournal(){
+    const container=get('journal-themes');
+    const pages=Math.max(1,Math.ceil(journalGroups.length/themesPerPage));
+    const start=journalPage*themesPerPage;
+    container.replaceChildren();
+
+    if(!journalGroups.length)container.textContent='Add a network to start your journal.';
+    for(const [i,group] of journalGroups.slice(start,start+themesPerPage).entries()){
       const section=document.createElement('details');
-      const title=document.createElement('summary');
-      title.textContent=group.name+' · '+group.members.length;
-      section.append(title);
-      for(const moment of group.members.slice().sort((a,b)=>b.rating-a.rating||byDate(b,a)))appendEntry(section,moment);
-      roadmap.append(section);
+      section.className='journal-theme';
+      section.name='journal-theme';
+      section.open=i===0;
+      const heading=document.createElement('summary');
+      heading.textContent=group.name;
+      section.append(heading,...group.members.map(journalEntry));
+      container.append(section);
     }
+
+    get('journal-prev').disabled=journalPage===0;
+    get('journal-next').disabled=journalPage+1>=pages;
+    get('journal-page').textContent=pages>1?(journalPage+1)+' / '+pages:'';
+    container.scrollTop=0;
+  }
+
+  function showGuidebook(){
+    journalPage=0;
+    journalGroups=inferGroups().map(group=>({
+      ...group,
+      members:[...group.members].sort((a,b)=>
+        b.rating-a.rating||(b.savedAt||'').localeCompare(a.savedAt||'')),
+      fives:group.members.filter(moment=>moment.rating===5).length,
+      fours:group.members.filter(moment=>moment.rating===4).length
+    })).sort((a,b)=>b.fives-a.fives||b.fours-a.fours||
+      (b.members[0]?.rating||0)-(a.members[0]?.rating||0));
+
+    renderJournal();
     get('guidebook').showModal();
+    get('guide-close').focus();
+  }
+
+  get('journal-prev').onclick=()=>{
+    if(journalPage>0){journalPage--;renderJournal();}
+  };
+  get('journal-next').onclick=()=>{
+    if((journalPage+1)*themesPerPage<journalGroups.length){journalPage++;renderJournal();}
+  };
+
+  // Position the mobile control row below the actual height of the city card.
+  const overview=get('city-overview');
+  if(overview&&'ResizeObserver' in window){
+    const placeControls=()=>{
+      if(!overview.getClientRects().length)return;
+      const bottom=overview.getBoundingClientRect().bottom;
+      document.documentElement.style.setProperty('--city-overview-bottom',bottom+'px');
+    };
+    new ResizeObserver(placeControls).observe(overview);
+    placeControls();
   }
   get('guide').onclick=showGuidebook;
   get('guide-close').onclick=()=>get('guidebook').close();
